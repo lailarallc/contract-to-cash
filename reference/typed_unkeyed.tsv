@@ -1,0 +1,23 @@
+# Typed figures this repo prints with no canon key (owner, 2026-11-15; plan U19, U22).
+# One row per figure per location. The platform's fleet check holds the row count to a ceiling that only
+# falls: give a figure a key (or stop printing it) and delete its row. listed=yes: the read map names it, and
+# U19 owes its key; listed=no: U22 works it down. Generated from the 2026-11-15 manifest pass.
+file_line	printed	exact_value	meaning	source	kind	listed
+README.md:11	6 retail partners	6	direct retail partner count	frontend/public/json/summary.json meta.retailers_b2b	prose-only	no
+README.md:11	36-month window	36	analysis window months	prose only (export period runs to 2026-01-02)	prose-only	no
+README.md:14	10.0% to 15.7%		retailer leakage rate range (Regional Group 10.0 to Walmart 15.7)	frontend/public/json/retailers.json leakage[].leakage_pct	prose-only	no
+README.md:15	23.9–28.3 days		average order-to-payment days range by retailer (Costco 23.9 to Kroger 28.3)	frontend/public/json/retailers.json time_to_cash[].avg_days	prose-only	no
+frontend/public/json/summary.json:10	158966.04	158966.04	deductions recovered (rendered by frontend/src/App.tsx)	frontend/public/json/summary.json b2b.recovered; scripts/export_json.py (period 2023-01-01 to 2025-12-31, :22-23)	repo-export	no
+frontend/public/json/summary.json:11	12.9	12.9	B2B leakage % (rendered by frontend/src/App.tsx)	frontend/public/json/summary.json b2b.leakage_pct; scripts/export_json.py (period 2023-01-01 to 2025-12-31, :22-23)	repo-export	no
+frontend/public/json/summary.json:12	210	210	retailer remittances (rendered by frontend/src/App.tsx)	frontend/public/json/summary.json b2b.remittance_count; scripts/export_json.py (period 2023-01-01 to 2025-12-31, :22-23)	repo-export	no
+frontend/public/json/summary.json:20	7.1	7.1	DTC leakage % (rendered by frontend/src/App.tsx)	frontend/public/json/summary.json dtc.leakage_pct; scripts/export_json.py (period 2023-01-01 to 2026-01-02, :22-23)	repo-export	no
+frontend/public/json/summary.json:25	6454736.62	6454736.62	combined leakage (rendered by frontend/src/App.tsx)	frontend/public/json/summary.json combined.total_leakage; scripts/export_json.py (period 2023-01-01 to 2025-12-31, :22-23)	repo-export	no
+frontend/public/json/summary.json:3	0.872	0.872	cash received per invoiced dollar (ratio) (rendered by frontend/src/App.tsx)	frontend/public/json/summary.json headline_ratio; scripts/export_json.py (period 2023-01-01 to 2025-12-31, :22-23)	repo-export	no
+frontend/public/json/summary.json:30	46648	46648	B2B orders (rendered by frontend/src/App.tsx)	frontend/public/json/summary.json meta.orders_b2b; scripts/export_json.py (period 2023-01-01 to 2025-12-31, :22-23)	repo-export	no
+frontend/public/json/summary.json:31	18425	18425	DTC orders (rendered by frontend/src/App.tsx)	frontend/public/json/summary.json meta.orders_dtc; scripts/export_json.py (period 2023-01-01 to 2025-12-31, :22-23)	repo-export	no
+frontend/src/App.tsx:102	{residualTotal} (renders $5.30M)	5300012.41	unreconciled gross-to-net residual	frontend/public/json/lifecycle.json b2b.stages[unreconciled].amount	repo-export	no
+frontend/src/App.tsx:124	{minLeakage}% to {maxLeakage}% (renders 10.0% to 15.7%; 5.7-point spread)	15.7	retailer leakage range, max Walmart 15.7, min Regional Group 10.0	frontend/public/json/retailers.json leakage[].leakage_pct	repo-export	no
+frontend/src/App.tsx:148	fastest/slowest avg days (renders 24 / 28)	28.3	time to cash: Costco 23.9 days, Kroger 28.3 days	frontend/public/json/retailers.json time_to_cash[].avg_days	repo-export	yes
+frontend/src/App.tsx:159	{covered_orders} ({coverage_pct}% of {total_orders}) (renders 12,311 / 26.4% / 46,648)	12311	orders with a recorded payment / coverage / total orders	frontend/public/json/retailers.json time_to_cash_meta	repo-export	no
+frontend/src/App.tsx:77	{cents_per_dollar}¢ (renders 87.3¢)	87.3	cents of cash per invoiced dollar, hero	frontend/public/json/summary.json combined.cents_per_dollar	repo-export	yes
+frontend/src/App.tsx:95	{totalShortfall} (renders $6.41M)	6414693.39	B2B gross-to-net shortfall	frontend/public/json/lifecycle.json b2b.gross - b2b.net	repo-export	no
