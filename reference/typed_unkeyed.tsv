@@ -17,7 +17,5 @@ frontend/public/json/summary.json:30	46648	46648	B2B orders (rendered by fronten
 frontend/public/json/summary.json:31	18425	18425	DTC orders (rendered by frontend/src/App.tsx)	frontend/public/json/summary.json meta.orders_dtc; scripts/export_json.py (period 2023-01-01 to 2025-12-31, :22-23)	repo-export	no
 frontend/src/App.tsx:102	{residualTotal} (renders $5.30M)	5300012.41	unreconciled gross-to-net residual	frontend/public/json/lifecycle.json b2b.stages[unreconciled].amount	repo-export	no
 frontend/src/App.tsx:124	{minLeakage}% to {maxLeakage}% (renders 10.0% to 15.7%; 5.7-point spread)	15.7	retailer leakage range, max Walmart 15.7, min Regional Group 10.0	frontend/public/json/retailers.json leakage[].leakage_pct	repo-export	no
-frontend/src/App.tsx:148	fastest/slowest avg days (renders 24 / 28)	28.3	time to cash: Costco 23.9 days, Kroger 28.3 days	frontend/public/json/retailers.json time_to_cash[].avg_days	repo-export	yes
 frontend/src/App.tsx:159	{covered_orders} ({coverage_pct}% of {total_orders}) (renders 12,311 / 26.4% / 46,648)	12311	orders with a recorded payment / coverage / total orders	frontend/public/json/retailers.json time_to_cash_meta	repo-export	no
-frontend/src/App.tsx:77	{cents_per_dollar}¢ (renders 87.3¢)	87.3	cents of cash per invoiced dollar, hero	frontend/public/json/summary.json combined.cents_per_dollar	repo-export	yes
 frontend/src/App.tsx:95	{totalShortfall} (renders $6.41M)	6414693.39	B2B gross-to-net shortfall	frontend/public/json/lifecycle.json b2b.gross - b2b.net	repo-export	no
