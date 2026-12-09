@@ -174,6 +174,9 @@ export function App() {
           {summary.meta.orders_b2b.toLocaleString()} B2B orders and{" "}
           {summary.meta.orders_dtc.toLocaleString()} DTC orders.
         </p>
+        <p>
+          Built by <a href="https://lailarallc.com" target="_blank" rel="noopener">Lailara LLC</a>: data hygiene and process hygiene.
+        </p>
       </footer>
     </main>
   );
