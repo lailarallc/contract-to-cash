@@ -139,6 +139,14 @@ Superseded 2026-11-17: the platform now seeds these four tables; see "DTC paymen
 - **Not done:** the export was not re-run against the database; the same mapping was applied to the committed file. `tests/test_retailer_labels.py` fails if a real partner name returns.
 - **Do not:** show a real partner name beside a Cinderhaven figure on any public surface of this repo.
 
+### 2026-12-10: Date range label reads "to"; summary.json golden re-locked
+
+- **Decision (owner, 2026-12-10, verbatim approval in chat):** Shawn approves re-locking the Contract to Cash fingerprint test for this one change only: the period label in `summary.json` `meta.time_window` changes from the en-dash form to "Jan 2023 to Dec 2025". PR #9 (`r5-range-to`) makes the same change in `scripts/export_json.py` `PERIOD_LABEL` and in the client-mode Window label and its test.
+- **Golden:** `tests/test_demo_golden.py` `summary` SHA moved from `38df4acf166ab450a8522763b3c71546ea491b2a0a3ffc310bed0e503e032d8a` to `eddb7d63b152d367ffd74d107961f11db09475ecb13eb1a3e04c0207d9a7785a`. `retailers` and `lifecycle` SHAs are unchanged.
+- **Diff check:** a field-by-field walk of `summary.json` on `origin/main` against the branch found exactly one difference, `$.meta.time_window`. No figure changed. No other data file changed.
+- **Not done:** the export was not re-run against the database; the committed file carries the same label the export code now writes.
+- **Scope:** this approval covers this one label change only. Any other movement of a golden SHA needs its own logged approval.
+
 ---
 
 ## Reversed / Superseded

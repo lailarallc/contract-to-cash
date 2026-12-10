@@ -41,7 +41,7 @@ def public_name(name: str) -> str:
 # stops if the database and the canon disagree (check_against_canon), so the page never prints a hand-edit.
 PERIOD_START = "2023-01-01"
 PERIOD_END = "2025-12-31"
-PERIOD_LABEL = "Jan 2023 – Dec 2025"
+PERIOD_LABEL = "Jan 2023 to Dec 2025"
 
 CANON = json.loads((ROOT / "reference" / "canonical_values.json").read_text(encoding="utf-8"))
 CANON_KEYS = {
