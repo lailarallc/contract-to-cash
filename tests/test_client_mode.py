@@ -86,7 +86,7 @@ def test_window_label_tracks_invoice_span_not_a_hardcode(tmp_path):
     other span (a stand-in for a plausible hardcoded window) is absent."""
     res_a = client_mode.run(str(_cfg(tmp_path)), str(_write(tmp_path)), str(tmp_path / "out_a"))
     html_a = Path(res_a["report"]).read_text(encoding="utf-8")
-    assert "Window: invoices Jan 05, 2023 – Feb 10, 2023" in html_a
+    assert "Window: invoices Jan 05, 2023 to Feb 10, 2023" in html_a
     assert "Aug 20, 2024" not in html_a
 
     ledger_b = ("invoice_id,retailer,invoice_date,invoice_amount,amount_received,payment_date\n"
@@ -95,7 +95,7 @@ def test_window_label_tracks_invoice_span_not_a_hardcode(tmp_path):
                             str(_write(tmp_path, text=ledger_b, name="inv_b.csv")),
                             str(tmp_path / "out_b"))
     html_b = Path(res_b["report"]).read_text(encoding="utf-8")
-    assert "Window: invoices Aug 20, 2024 – Aug 20, 2024" in html_b
+    assert "Window: invoices Aug 20, 2024 to Aug 20, 2024" in html_b
     assert "Jan 05, 2023" not in html_b          # not fixed to span A
 
     for html in (html_a, html_b):

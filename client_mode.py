@@ -211,7 +211,7 @@ def run(config_path: str, input_path: str, out_dir: str, *, final: bool = False)
     frame = to_frame(read, report, spec)
     summary, retailers = compute_leakage(frame)
     first, last = frame["invoice_date"].min(), frame["invoice_date"].max()
-    window_label = f"invoices {first.strftime('%b %d, %Y')} – {last.strftime('%b %d, %Y')}"
+    window_label = f"invoices {first.strftime('%b %d, %Y')} to {last.strftime('%b %d, %Y')}"
 
     limitations = [f.message for f in report.findings if f.severity == "warning"]
     if "payment_date" not in frame.columns:
