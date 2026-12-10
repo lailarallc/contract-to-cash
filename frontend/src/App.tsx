@@ -92,13 +92,13 @@ export function App() {
       <ErrorBoundary section="waterfall">
         <section className="section" id="waterfall">
           <h2 className="section-title">
-            {formatDollars(totalShortfall)} Separates Gross Payments from Cash — Only {formatDollars(itemizedTotal)} Is Itemized
+            {formatDollars(totalShortfall)} Separates Gross Payments from Cash: Only {formatDollars(itemizedTotal)} Is Itemized
           </h2>
           <p className="section-body">
             Of {formatDollars(lifecycle.b2b.gross)} in gross B2B payments acknowledged
             by retailers, only {formatDollars(lifecycle.b2b.net)} arrived as cash.
             {" "}{formatDollars(itemizedTotal)} is itemized across {itemizedCount} deduction
-            categories — from post-audit claims to short-ship penalties. The remaining
+            categories, from post-audit claims to short-ship penalties. The remaining
             {" "}{formatDollars(residualTotal)} is an unreconciled gross-to-net shortfall
             (largely un-itemized trade spend), shown separately because it is not tied
             to a deduction record.
@@ -121,11 +121,11 @@ export function App() {
             A {leakageSpread}-Point Gap Separates the Best and Worst Retailers
           </h2>
           <p className="section-body">
-            Leakage rates range from {minLeakage}% to {maxLeakage}% — a{" "}
+            Leakage rates range from {minLeakage}% to {maxLeakage}%, a{" "}
             {leakageSpread} percentage-point spread across {retailerCount} direct
             retail partners.{" "}
             {largestIsWorst
-              ? `The largest partner by dollar flow (${largestRetailer.name}) carries the highest leakage rate (${worstLeakageRetailer.leakage_pct}%) — scale brings more scrutiny, not less.`
+              ? `The largest partner by dollar flow (${largestRetailer.name}) carries the highest leakage rate (${worstLeakageRetailer.leakage_pct}%). Scale brings more scrutiny, not less.`
               : `${worstLeakageRetailer?.name ?? "The top partner"} carries the highest leakage rate (${worstLeakageRetailer?.leakage_pct ?? maxLeakage}%).`}
           </p>
           <div className="chart-container" role="img" aria-label={`Horizontal bar chart comparing leakage rates across ${retailerCount} retailers, ranging from ${minLeakage}% to ${maxLeakage}%`}>
@@ -147,7 +147,7 @@ export function App() {
             Beyond what is deducted, the speed of payment varies dramatically.
             The fastest payer ({fastest.name}) averages {Math.round(fastest.avg_days)} days
             to cash while the slowest ({slowest.name}) takes {Math.round(slowest.avg_days)}.
-            That {daySpread}-day spread is working capital locked in transit — invisible
+            That {daySpread}-day spread is working capital locked in transit, invisible
             on the P&L but real in cash flow.
           </p>
           <div className="chart-container" role="img" aria-label={`Horizontal bar chart showing average days to cash by retailer, from ${Math.round(fastest.avg_days)} days for ${fastest.name} to ${Math.round(slowest.avg_days)} days for ${slowest.name}`}>
