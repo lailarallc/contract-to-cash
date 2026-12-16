@@ -69,7 +69,7 @@ export function App() {
           {summary.meta.retailers_b2b} retail partners and a DTC channel over{" "}
           {summary.meta.time_window}, only {formatDollars(summary.combined.total_net)}{" "}
           arrived as cash. The rest evaporated in trade allowances, operational
-          deductions, chargebacks, and a payment-timing residual.
+          deductions, chargebacks, and an unreconciled residual.
         </p>
         <div className="stat-row">
           <div className="stat-card">
@@ -98,7 +98,7 @@ export function App() {
             Of {formatDollars(lifecycle.b2b.gross)} in gross B2B payments acknowledged
             by retailers, only {formatDollars(lifecycle.b2b.net)} arrived as cash.
             {" "}{formatDollars(itemizedTotal)} is itemized across {itemizedCount} deduction
-            categories, from post-audit claims to short-ship penalties. The remaining
+            categories, from damage and spoilage claims to short-ship penalties. The remaining
             {" "}{formatDollars(residualTotal)} is an unreconciled gross-to-net shortfall
             (largely un-itemized trade spend), shown separately because it is not tied
             to a deduction record.
