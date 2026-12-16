@@ -48,6 +48,9 @@ class TestHeadline:
     def test_rounds_down_when_tenths_below_half(self):
         assert headline_for(87.2) == "For Every Dollar Invoiced, Eighty-Seven Cents Arrives as Cash"
 
+    def test_reads_zero_when_nothing_arrives(self):
+        assert headline_for(0.0) == "For Every Dollar Invoiced, Zero Cents Arrives as Cash"
+
     def test_committed_headline_matches_committed_figure(self):
         summary = json.loads(
             (Path(__file__).parent.parent / "frontend" / "public" / "json" / "summary.json")

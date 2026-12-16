@@ -96,7 +96,8 @@ def num_to_word(n: int) -> str:
 
 def headline_for(cents: float) -> str:
     """Headline sentence for a cents-per-dollar figure, rounded half up to the
-    whole cent so the words agree with the stat card (82.9 reads Eighty-Three)."""
+    whole cent so the words agree with the stat card (82.9 reads Eighty-Three).
+    ``cents`` is the non-negative figure already rounded to one decimal."""
     return f"For Every Dollar Invoiced, {num_to_word(int(cents + 0.5))} Cents Arrives as Cash"
 
 
