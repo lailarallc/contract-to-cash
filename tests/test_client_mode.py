@@ -131,6 +131,48 @@ def test_unpaid_invoice_excluded_from_time_to_cash(tmp_path):
     assert float(rows["Walmart"]["avg_days_to_cash"]) == 24.5
 
 
+def test_open_receivable_excluded_from_leakage(tmp_path):
+    """An unpaid invoice (blank payment_date, nothing received) is an open
+    receivable, not leakage: totals match the four paid invoices alone, and the
+    report discloses the exclusion."""
+    text = LEDGER + "INV5,Walmart,2023-03-05,1000,0,\n"
+    res = client_mode.run(str(_cfg(tmp_path)), str(_write(tmp_path, text=text)), str(tmp_path / "out"))
+    assert res["status"] == "ok"
+    assert res["total_invoiced"] == 3000.00
+    assert res["total_leakage"] == 300.00
+    assert res["cents_per_dollar"] == 90.0
+    assert res["n_invoices"] == 4
+    assert res["n_open"] == 1 and res["open_amount"] == 1000.00
+    import csv as _csv
+    rows = {r["retailer"]: r for r in _csv.DictReader(open(res["csv"], encoding="utf-8"))}
+    assert float(rows["Walmart"]["leakage_pct"]) == 12.5
+    html = Path(res["report"]).read_text(encoding="utf-8")
+    assert "1 open invoice(s) totalling $1,000" in html
+
+
+def test_partial_payment_without_date_still_counts(tmp_path):
+    """Only zero-received, undated invoices are open. Cash received without a
+    date is a payment, so its shortfall stays in leakage."""
+    text = LEDGER + "INV5,Walmart,2023-03-05,1000,600,\n"
+    res = client_mode.run(str(_cfg(tmp_path)), str(_write(tmp_path, text=text)), str(tmp_path / "out"))
+    assert res["total_invoiced"] == 4000.00
+    assert res["total_leakage"] == 700.00
+    assert res["n_open"] == 0
+
+
+def test_no_payment_date_column_keeps_zero_received_in_leakage(tmp_path):
+    """Without payment_date an unpaid invoice cannot be identified, so it stays
+    in the basis and the report says so."""
+    text = ("invoice_id,retailer,invoice_date,invoice_amount,amount_received\n"
+            "INV1,Walmart,2023-01-05,1000,900\n"
+            "INV2,Walmart,2023-02-05,1000,0\n")
+    res = client_mode.run(str(_cfg(tmp_path)), str(_write(tmp_path, text=text)), str(tmp_path / "out"))
+    assert res["total_leakage"] == 1100.00
+    assert res["n_open"] == 0
+    html = Path(res["report"]).read_text(encoding="utf-8")
+    assert "cannot be told apart from leakage" in html
+
+
 def test_header_mapping(tmp_path):
     text = (
         "Invoice #,Customer,Invoice Date,Billed,Paid,Paid Date\n"

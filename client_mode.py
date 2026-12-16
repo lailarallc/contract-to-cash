@@ -44,7 +44,7 @@ from lailara_engagement.pos import to_frame
 from lailara_engagement.provenance import Provenance
 
 TOOL = "contract-to-cash"
-TOOL_VERSION = "1.0"
+TOOL_VERSION = "1.1"  # 1.1: open receivables excluded from leakage
 BASIS_LABEL = "gross invoiced dollars vs net cash received"
 
 
@@ -70,10 +70,21 @@ def _ledger_spec() -> PreflightSpec:
 
 
 def compute_leakage(frame: pd.DataFrame):
+    have_pay = "payment_date" in frame.columns
+    # An invoice with no payment date and nothing received is an open receivable,
+    # not leakage: it has not been paid yet. Counting it as leaked would inflate
+    # leakage and deflate cents-per-dollar. Without a payment_date column the two
+    # cannot be told apart, so every invoice stays in the basis (disclosed in run()).
+    if have_pay:
+        is_open = frame["payment_date"].isna() & (frame["amount_received"].fillna(0) == 0)
+    else:
+        is_open = pd.Series(False, index=frame.index)
+    open_frame = frame[is_open]
+    frame = frame[~is_open]
+
     invoiced = float(frame["invoice_amount"].sum())
     received = float(frame["amount_received"].sum())
     leakage = invoiced - received
-    have_pay = "payment_date" in frame.columns
 
     rows = []
     for retailer, g in frame.groupby(frame["retailer"].fillna("(unspecified)")):
@@ -98,6 +109,8 @@ def compute_leakage(frame: pd.DataFrame):
         "leakage_pct": round(leakage / invoiced * 100, 1) if invoiced else 0.0,
         "cents_per_dollar": round(received / invoiced * 100, 1) if invoiced else 0.0,
         "n_invoices": len(frame),
+        "n_open": len(open_frame),
+        "open_amount": round(float(open_frame["invoice_amount"].sum()), 2),
     }
     return summary, rows
 
@@ -214,8 +227,13 @@ def run(config_path: str, input_path: str, out_dir: str, *, final: bool = False)
     window_label = f"invoices {first.strftime('%b %d, %Y')} to {last.strftime('%b %d, %Y')}"
 
     limitations = [f.message for f in report.findings if f.severity == "warning"]
+    if summary["n_open"]:
+        limitations.append(
+            f"{summary['n_open']:,} open invoice(s) totalling {_fmt_dollars(summary['open_amount'])} "
+            "(no payment date, nothing received) are unpaid receivables, excluded from leakage.")
     if "payment_date" not in frame.columns:
-        limitations.append("No payment_date column — time-to-cash omitted.")
+        limitations.append("No payment_date column — time-to-cash omitted, and unpaid invoices "
+                           "cannot be told apart from leakage, so all invoices count toward it.")
     if not limitations:
         limitations.append("No warnings — the invoice ledger passed preflight cleanly.")
 
