@@ -17,7 +17,7 @@ Heavy
 
 ## Stack and tools
 
-Stack TBD — to be determined through /clarify.
+React 19 + TypeScript + Vite + Recharts SPA on Cloudflare Workers (static assets), fed by static JSON from `scripts/export_json.py` (Python, psycopg2, Cinderhaven Data Platform). Client mode: `client_mode.py` on the shared `lailara_engagement` lib. See README.md.
 
 ## Project files
 

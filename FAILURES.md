@@ -70,3 +70,16 @@ failed and may have its own entry below]
 
 **Tags:** deployment, cloudflare, wrangler
 
+---
+
+### 2026-12-16 — "No settled invoices" branch for an all-open ledger was unreachable
+
+**Attempted:** after the code review flagged a 0.0¢ headline when every invoice is open, added a `no_settled` status that wrote no deliverable.
+
+**Why it didn't work:** an all-open ledger has no payment dates at all, and the same review asked that a ledger with no payment dates be treated as missing dates (nothing excluded). Under that rule the basis can never be empty, so the branch was dead code; its test failed.
+
+**What we tried instead:** removed the branch. An all-open ledger stays fully in the basis and the report states that unpaid and leaked cannot be told apart.
+
+**Status:** Resolved
+
+**Tags:** client-mode, open-receivables, dead-code

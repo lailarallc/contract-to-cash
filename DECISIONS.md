@@ -163,3 +163,27 @@ This preserves the history of why something is the way it is.
 - **Why:** Cinderhaven regen plan U19a: no consumer writes a platform schema. Production's four tables are the platform's (owner `cinderhaven_generator`, platform columns; reader run 44197063903), and the committed `summary.json` fees, refunds and lost chargebacks equal the platform tables' to the cent. The generator could no longer run: it reads `order_total` from `fct_dtc_orders`, which has no such column. Moving it to a schema of its own would have changed the printed DTC figures; retiring it changes none.
 - **Scope:** scripts/generate_dtc_payments.py (deleted), README script table.
 - **Do not:** write DTC payment rows from this repo. A figure the platform does not produce is a request to the platform.
+
+---
+
+## 2026-12-16 — /improve batch decisions (branch claude/improve-2026-12-16; for owner review)
+
+### 2026-12-16 — Client mode: an undated, zero-received invoice is an open receivable, not leakage
+- **Decision:** `client_mode.py` `open_receivable_mask()` marks an invoice open when all hold: invoice_amount > 0, amount_received recorded as 0, payment_date blank, and no deduction_amount > 0. Open invoices leave the leakage basis and are disclosed (count and dollars) in the report's limitations and on the CLI line. If the ledger has no payment dates at all (column missing or empty), nothing is open and the report says the cases cannot be told apart. TOOL_VERSION 1.1.
+- **Why:** the 2026-09-23 audit's one critical finding: unpaid invoices counted as fully leaked inflated leakage and deflated cents-per-dollar in client deliverables. The narrow test came from code review: a blank amount is unknown, not zero; credit memos and fully deducted invoices are leakage.
+- **Safe default taken for the owner:** no aging rule. An invoice written off or fully offset elsewhere still looks open; the disclosure tells the reader to review them. The threshold (terms + grace days) is the owner's call; see Needs you in HANDOFF.md.
+- **Scope:** every client-mode figure derives from the one mask: summary totals, per-retailer rows, the window label, the HTML banner and limitations, the CLI line.
+- **Do not:** classify an invoice as open outside `open_receivable_mask()`, or compute any of the five surfaces above from the unfiltered ledger.
+
+### 2026-12-16 — Headline cents word rounds half up
+- **Decision:** `scripts/export_json.py` `headline_for()` rounds the 1-decimal cents figure half up before wording it. The committed 87.2 reads Eighty-Seven either way; no JSON or golden SHA moved.
+- **Why:** int() truncation could make the words disagree with the stat card (82.9 read Eighty-Two).
+
+### 2026-12-16 — Page copy: the residual is "unreconciled"
+- **Decision:** the subhead calls the gross-to-net residual "an unreconciled residual", matching the waterfall label and text; "payment-timing" is gone. The waterfall text cites "damage and spoilage claims", two of the nine real categories, not "post-audit claims", which is not one. No figure changed. Goes live only when the owner merges (deploy on push).
+
+### 2026-12-16 — TEAL_SCALE and pickTealColor removed
+- **Decision:** deleted from `frontend/src/chartConstants.ts` with their tests. The 2026-05-22 "Do not duplicate TEAL_SCALE" entry is now history; formatDollars stays shared.
+
+### 2026-12-16 — client-mode.yml text fixed here; the source is engagement-template
+- **Decision:** corrected the v0.2.1 comment/step name (install pins v0.2.2) and replaced the "gh secret set --repo MsShawnP/..." hint with the org-level secret rule. The same text lives in engagement-template's copy, which is where the lasting fix belongs. Install URL (github.com/MsShawnP/lailara-engagement) left as is: it redirects to lailarallc/lailara-engagement.
