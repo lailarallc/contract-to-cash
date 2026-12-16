@@ -94,6 +94,12 @@ def num_to_word(n: int) -> str:
     return f"{TENS[n // 10]}-{ONES[n % 10]}" if n % 10 else TENS[n // 10]
 
 
+def headline_for(cents: float) -> str:
+    """Headline sentence for a cents-per-dollar figure, rounded half up to the
+    whole cent so the words agree with the stat card (82.9 reads Eighty-Three)."""
+    return f"For Every Dollar Invoiced, {num_to_word(int(cents + 0.5))} Cents Arrives as Cash"
+
+
 def write_json(filename, data, indent=2):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / filename
@@ -167,8 +173,7 @@ def export_summary(cur):
 
     headline_ratio = combined_net / combined_invoiced if combined_invoiced else 0
     cents = round(combined_net / combined_invoiced * 100, 1)
-    cents_word = num_to_word(int(cents))
-    headline = f"For Every Dollar Invoiced, {cents_word} Cents Arrives as Cash"
+    headline = headline_for(cents)
 
     summary = {
         "headline": headline,
