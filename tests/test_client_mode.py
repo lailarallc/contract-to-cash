@@ -131,33 +131,75 @@ def test_unpaid_invoice_excluded_from_time_to_cash(tmp_path):
     assert float(rows["Walmart"]["avg_days_to_cash"]) == 24.5
 
 
-def test_open_receivable_excluded_from_leakage(tmp_path):
-    """An unpaid invoice (blank payment_date, nothing received) is an open
-    receivable, not leakage: totals match the four paid invoices alone, and the
-    report discloses the exclusion."""
-    text = LEDGER + "INV5,Walmart,2023-03-05,1000,0,\n"
-    res = client_mode.run(str(_cfg(tmp_path)), str(_write(tmp_path, text=text)), str(tmp_path / "out"))
+def _run_text(tmp_path, text, name="invoices.csv"):
+    return client_mode.run(str(_cfg(tmp_path)), str(_write(tmp_path, text=text, name=name)),
+                           str(tmp_path / "out"))
+
+
+def test_excludes_open_invoice_from_leakage_when_unpaid_and_undated(tmp_path):
+    """An unpaid invoice (blank payment_date, zero received) is an open
+    receivable, not leakage: totals equal the four paid invoices alone."""
+    res = _run_text(tmp_path, LEDGER + "INV5,Walmart,2023-03-05,1000,0,\n")
     assert res["status"] == "ok"
-    assert res["total_invoiced"] == 3000.00
-    assert res["total_leakage"] == 300.00
-    assert res["cents_per_dollar"] == 90.0
-    assert res["n_invoices"] == 4
-    assert res["n_open"] == 1 and res["open_amount"] == 1000.00
+    assert (res["total_invoiced"], res["total_leakage"], res["cents_per_dollar"]) == (3000.00, 300.00, 90.0)
+    assert (res["n_invoices"], res["n_open"], res["open_amount"]) == (4, 1, 1000.00)
     import csv as _csv
     rows = {r["retailer"]: r for r in _csv.DictReader(open(res["csv"], encoding="utf-8"))}
     assert float(rows["Walmart"]["leakage_pct"]) == 12.5
+
+
+def test_discloses_open_invoices_when_any_excluded(tmp_path):
+    res = _run_text(tmp_path, LEDGER + "INV5,Walmart,2023-03-05,1000,0,\n")
     html = Path(res["report"]).read_text(encoding="utf-8")
     assert "1 open invoice(s) totalling $1,000" in html
+
+
+def test_window_covers_basis_only_when_newest_invoice_is_open(tmp_path):
+    res = _run_text(tmp_path, LEDGER + "INV5,Walmart,2023-09-05,1000,0,\n")
+    html = Path(res["report"]).read_text(encoding="utf-8")
+    assert "Window: invoices Jan 05, 2023 to Feb 10, 2023" in html
+    assert "Sep 05, 2023" not in html
 
 
 def test_partial_payment_without_date_still_counts(tmp_path):
     """Only zero-received, undated invoices are open. Cash received without a
     date is a payment, so its shortfall stays in leakage."""
-    text = LEDGER + "INV5,Walmart,2023-03-05,1000,600,\n"
-    res = client_mode.run(str(_cfg(tmp_path)), str(_write(tmp_path, text=text)), str(tmp_path / "out"))
-    assert res["total_invoiced"] == 4000.00
-    assert res["total_leakage"] == 700.00
+    res = _run_text(tmp_path, LEDGER + "INV5,Walmart,2023-03-05,1000,600,\n")
+    assert (res["total_invoiced"], res["total_leakage"], res["n_open"]) == (4000.00, 700.00, 0)
+
+
+def test_zero_received_with_payment_date_stays_in_leakage(tmp_path):
+    """A dated zero receipt is a fully short-paid invoice, not an open one."""
+    res = _run_text(tmp_path, LEDGER + "INV5,Walmart,2023-03-05,1000,0,2023-04-01\n")
+    assert (res["total_leakage"], res["n_open"]) == (1300.00, 0)
+
+
+def test_fully_deducted_invoice_stays_in_leakage(tmp_path):
+    """A recorded deduction marks the invoice as settled by offset, not open."""
+    text = ("invoice_id,retailer,invoice_date,invoice_amount,amount_received,payment_date,deduction_amount\n"
+            "INV1,Walmart,2023-01-05,1000,900,2023-01-30,100\n"
+            "INV2,Walmart,2023-02-05,1000,0,,1000\n")
+    res = _run_text(tmp_path, text)
+    assert (res["total_leakage"], res["n_open"]) == (1100.00, 0)
+
+
+def test_credit_memo_is_never_open(tmp_path):
+    res = _run_text(tmp_path, LEDGER + "CM1,Walmart,2023-03-05,-500,0,\n")
     assert res["n_open"] == 0
+    assert res["total_invoiced"] == 2500.00
+
+
+def test_all_open_ledger_stays_in_basis_and_says_why(tmp_path):
+    """When no invoice has a payment date, open and leaked cannot be told apart
+    (the column may simply be unpopulated), so nothing is excluded and the
+    report discloses it rather than claiming an empty basis."""
+    text = ("invoice_id,retailer,invoice_date,invoice_amount,amount_received,payment_date\n"
+            "INV1,Walmart,2023-01-05,1000,0,\n"
+            "INV2,Costco,2023-02-05,500,0,\n")
+    res = _run_text(tmp_path, text)
+    assert (res["n_invoices"], res["n_open"], res["total_leakage"]) == (2, 0, 1500.00)
+    html = Path(res["report"]).read_text(encoding="utf-8")
+    assert "cannot be told apart from leakage" in html
 
 
 def test_no_payment_date_column_keeps_zero_received_in_leakage(tmp_path):
@@ -166,11 +208,25 @@ def test_no_payment_date_column_keeps_zero_received_in_leakage(tmp_path):
     text = ("invoice_id,retailer,invoice_date,invoice_amount,amount_received\n"
             "INV1,Walmart,2023-01-05,1000,900\n"
             "INV2,Walmart,2023-02-05,1000,0\n")
-    res = client_mode.run(str(_cfg(tmp_path)), str(_write(tmp_path, text=text)), str(tmp_path / "out"))
-    assert res["total_leakage"] == 1100.00
-    assert res["n_open"] == 0
+    res = _run_text(tmp_path, text)
+    assert (res["total_leakage"], res["n_open"]) == (1100.00, 0)
     html = Path(res["report"]).read_text(encoding="utf-8")
     assert "cannot be told apart from leakage" in html
+
+
+def test_empty_payment_date_column_treated_as_missing(tmp_path):
+    text = ("invoice_id,retailer,invoice_date,invoice_amount,amount_received,payment_date\n"
+            "INV1,Walmart,2023-01-05,1000,900,\n"
+            "INV2,Walmart,2023-02-05,1000,0,\n")
+    res = _run_text(tmp_path, text)
+    assert (res["total_leakage"], res["n_open"]) == (1100.00, 0)
+
+
+def test_cli_line_names_open_exclusion(tmp_path, capsys):
+    inp = _write(tmp_path, text=LEDGER + "INV5,Walmart,2023-03-05,1000,0,\n")
+    assert client_mode.main(["--config", str(_cfg(tmp_path)), "--input", str(inp),
+                             "--out", str(tmp_path / "out")]) == 0
+    assert "(excl. 1 open, $1,000)" in capsys.readouterr().out
 
 
 def test_header_mapping(tmp_path):

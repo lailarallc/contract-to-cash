@@ -69,16 +69,33 @@ def _ledger_spec() -> PreflightSpec:
     ])
 
 
+def _has_payment_dates(frame: pd.DataFrame) -> bool:
+    return "payment_date" in frame.columns and bool(frame["payment_date"].notna().any())
+
+
+def open_receivable_mask(frame: pd.DataFrame) -> pd.Series:
+    """True for invoices that are unpaid, not leaked: a positive invoice amount,
+    a recorded zero received, no payment date, and no disclosed deduction.
+
+    Counting these as leakage would inflate leakage and deflate cents-per-dollar.
+    The test is narrow on purpose: a blank (unknown) amount received, a credit
+    memo, or an invoice with a deduction recorded stays in the leakage basis.
+    Without any payment dates the cases cannot be told apart, so every invoice
+    stays in the basis (disclosed in run()).
+    """
+    if not _has_payment_dates(frame):
+        return pd.Series(False, index=frame.index)
+    mask = (frame["payment_date"].isna()
+            & frame["amount_received"].eq(0)
+            & frame["invoice_amount"].gt(0))
+    if "deduction_amount" in frame.columns:
+        mask &= ~frame["deduction_amount"].gt(0)
+    return mask
+
+
 def compute_leakage(frame: pd.DataFrame):
     have_pay = "payment_date" in frame.columns
-    # An invoice with no payment date and nothing received is an open receivable,
-    # not leakage: it has not been paid yet. Counting it as leaked would inflate
-    # leakage and deflate cents-per-dollar. Without a payment_date column the two
-    # cannot be told apart, so every invoice stays in the basis (disclosed in run()).
-    if have_pay:
-        is_open = frame["payment_date"].isna() & (frame["amount_received"].fillna(0) == 0)
-    else:
-        is_open = pd.Series(False, index=frame.index)
+    is_open = open_receivable_mask(frame)
     open_frame = frame[is_open]
     frame = frame[~is_open]
 
@@ -223,16 +240,19 @@ def run(config_path: str, input_path: str, out_dir: str, *, final: bool = False)
 
     frame = to_frame(read, report, spec)
     summary, retailers = compute_leakage(frame)
-    first, last = frame["invoice_date"].min(), frame["invoice_date"].max()
+    basis = frame[~open_receivable_mask(frame)]
+    first, last = basis["invoice_date"].min(), basis["invoice_date"].max()
     window_label = f"invoices {first.strftime('%b %d, %Y')} to {last.strftime('%b %d, %Y')}"
 
     limitations = [f.message for f in report.findings if f.severity == "warning"]
     if summary["n_open"]:
         limitations.append(
             f"{summary['n_open']:,} open invoice(s) totalling {_fmt_dollars(summary['open_amount'])} "
-            "(no payment date, nothing received) are unpaid receivables, excluded from leakage.")
-    if "payment_date" not in frame.columns:
-        limitations.append("No payment_date column — time-to-cash omitted, and unpaid invoices "
+            "(no payment date, zero received, no deduction recorded) are treated as unpaid "
+            "receivables and excluded from leakage and the window. An invoice written off or "
+            "fully offset by deductions recorded elsewhere looks the same; review these.")
+    if not _has_payment_dates(frame):
+        limitations.append("No payment dates — time-to-cash omitted, and unpaid invoices "
                            "cannot be told apart from leakage, so all invoices count toward it.")
     if not limitations:
         limitations.append("No warnings — the invoice ledger passed preflight cleanly.")
@@ -258,8 +278,10 @@ def main(argv=None) -> int:
     if result["status"] == "blocked":
         print(f"BLOCKED — data not ready. See {result['readiness_report']}")
         return 3
+    open_note = (f" (excl. {result['n_open']:,} open, {_fmt_dollars(result['open_amount'])})"
+                 if result["n_open"] else "")
     print(f"{result['cents_per_dollar']:.1f}¢/$ arrives as cash · {_fmt_dollars(result['total_leakage'])} "
-          f"leaked ({result['leakage_pct']:.1f}%) across {result['n_invoices']:,} invoices")
+          f"leaked ({result['leakage_pct']:.1f}%) across {result['n_invoices']:,} invoices{open_note}")
     print(f"report -> {result['report']}\ncsv    -> {result['csv']}")
     return 0
 
