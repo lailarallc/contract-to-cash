@@ -9,6 +9,31 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-16 — /improve batch pass (branch claude/improve-2026-12-16)
+
+**Where:** worktree `C:/Users/mssha/projects/published/contract-to-cash-improve-2026-12-16`, branch `claude/improve-2026-12-16` from origin/main 54c27e4. Local commits only: not pushed, not merged, not deployed.
+
+**Did:**
+- Client mode: open receivables (undated, zero received, no deduction, positive amount) leave the leakage basis and are disclosed; window, CLI line and report follow. TOOL_VERSION 1.1. (2026-09-23 audit critical.)
+- Export: headline cents word rounds half up (headline_for).
+- Page copy: residual named "unreconciled" throughout; "post-audit claims" replaced with real categories.
+- Removed dead TEAL_SCALE / pickTealColor.
+- client-mode.yml: version comment and org-level secret hint.
+- Code review (ce-code-review, report-only) and its confirmed fixes; CLAUDE.md stack line.
+
+**State:** CI commands green (drift gate, engagement guard, client-mode 18 passed, golden 4 passed); frontend tsc + vite build clean, vitest 4 passed. No golden SHA moved.
+
+**Needs you:**
+1. A Postgres password (8-char literal, not a placeholder) sits in public history: scripts/db.py (commit 820a570, 2026-05-22) and scripts/export_json.py (commit a2b1849, 2026-05-19). Not in HEAD. If that password is still in use anywhere, rotate it. History rewrite is your call.
+2. Open-receivable aging rule: how old an unpaid invoice gets before client mode treats it as written off (terms + grace days). Default taken: no aging; disclosed.
+3. Merge this branch: it changes visible copy, and main deploys on push.
+4. Shared checkout `published/contract-to-cash` is on main, 3 commits behind origin/main; left untouched.
+5. Re-sync engagement-template's client-mode.yml (same stale v0.2.1 comment and repo-level secret hint).
+
+**Next:** owner review and merge; then the Lailara brand frame on the SPA (deferred UI arc).
+
+---
+
 ## 2026-07-24 — /wrap: fix all chart colors to Lailara Design System palette
 
 **Started from:** All arc items complete (v1.0, May 22). Charts using off-palette teal gradients and kelly green.

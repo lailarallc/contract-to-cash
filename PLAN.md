@@ -54,6 +54,35 @@ On that deal we signed in Q1 — what did we actually net, and where did the mon
 
 ---
 
+## Improvement arc — 2026-12-16 (/improve batch)
+
+**Goal:** Improvement pass: fix the 2026-09-23 audit's critical client-mode bug, the headline rounding and copy faults, dead code, and stale CI text.
+
+**Why this arc, why now:** Scheduled /improve (batch run, no owner interview). Last full pass 2026-05-22; the 2026-09-23 audit-only listed 1 critical, 5 important, 4 nice-to-have, none fixed. Those open items stood in for owner concerns.
+
+**Tasks:**
+- [x] Client mode: open receivables (undated, zero received) leave the leakage basis and are disclosed
+- [x] Export: headline cents word rounds, not truncates
+- [x] Page copy: one name for the residual; no nonexistent "post-audit" category
+- [x] Remove dead TEAL_SCALE / pickTealColor
+- [x] client-mode.yml: version comment and org-level secret hint
+- [x] Code review (ce-code-review, report-only) and its confirmed fixes
+- [x] CLAUDE.md stack line; HANDOFF current
+
+**Out of scope (with reason):**
+- Lailara brand frame on the SPA: UI work needing the design-system read and 1440/375 checks; deploys on push, so it needs the owner's merge anyway.
+- Aging rule for open receivables (when an unpaid invoice counts as written off): a business threshold, owner-class. Logged under Needs you.
+- Per-retailer open-receivable columns in client mode: report-shape choice; the aggregate is disclosed.
+- README template restructure and "teal palette" wording: cosmetic.
+- Divide-by-zero in export_json when combined_invoiced is 0 (pre-existing; DB-only path, not runnable here).
+
+**Definition of done:**
+- tests/test_client_mode.py covers open, partial, dated-zero, deducted, credit memo, empty-date, window and CLI cases, all passing.
+- scripts/test_export.py pins headline_for rounding and the committed headline.
+- Golden SHAs unchanged; drift gate clean; frontend builds.
+
+---
+
 ## Arc history
 
 ---
@@ -84,3 +113,10 @@ On that deal we signed in Q1 — what did we actually net, and where did the mon
 - **Top concerns:** Client mode (client_mode.py) counts unpaid invoices (blank payment_date, amount_received 0) as fully leaked, so open receivables inflate leakage and deflate cents-per-dollar in client deliverables. The demo headline generator truncates instead of rounding (int(cents)), and the page copy is inconsistent: it cites a "post-audit" category that does not exist and calls the residual both "payment-timing" and "un-itemized trade spend". The deployed SPA also lacks the Lailara brand frame, and HANDOFF.md is two months and ~25 commits stale.
 - **Action taken:** Audit only — no fixes this session
 - **Next review:** 2026-12-22
+
+### 2026-12-16 — Improvement pass
+- **Trigger:** scheduled review (/improve batch, branch claude/improve-2026-12-16)
+- **What was reviewed:** workflow files, client mode, export, frontend copy, tests, CI workflows, git history secrets, code review (ce-code-review report-only)
+- **What was fixed:** client-mode open receivables excluded from leakage (then narrowed after review); headline rounding; residual/category copy; dead teal palette; client-mode.yml version and secret hint; CLAUDE.md stack line
+- **Deferred:** brand frame on the SPA, open-receivable aging rule (owner), per-retailer open columns, README restructure (see arc Out of scope)
+- **Next review:** 2027-01-13
