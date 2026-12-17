@@ -4,6 +4,7 @@ Thumbs.db
 
 # Environment
 .env*
+!.env.example
 *.key
 *.pem
 credentials.*
