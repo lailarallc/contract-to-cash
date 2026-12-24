@@ -43,6 +43,16 @@ PERIOD_START = "2023-01-01"
 PERIOD_END = "2025-12-31"
 PERIOD_LABEL = "Jan 2023 to Dec 2025"
 
+# A promo billback the platform marks inside_trade_allowance is a part of its
+# payment's trade allowance, so it is never added to trade (platform U11, ruling
+# 20261223-2316). to_jsonb reads the flag as NULL on a database built before the
+# column, where every row counts as it did.
+NOT_INSIDE_TRADE = """d.deduction_id NOT IN (
+    SELECT a.deduction_id FROM public_intermediate.int_all_deductions a
+    WHERE (to_jsonb(a) ->> 'inside_trade_allowance') = 'true'
+)"""
+# The time-to-cash query keeps every row: there a deduction is only the bridge from an order to its payment.
+
 CANON = json.loads((ROOT / "reference" / "canonical_values.json").read_text(encoding="utf-8"))
 CANON_KEYS = {
     # export figure -> canon key (trailing_36m = CY2023-2025)
@@ -135,12 +145,13 @@ def export_summary(cur):
     b2b_order_count = orders_row["order_count"]
 
     # B2B deductions (retailers only, within period via payment date).
-    cur.execute("""
+    cur.execute(f"""
         SELECT COUNT(*) AS n, SUM(d.deduction_amount) AS total,
                SUM(d.recovered_amount) AS recovered
         FROM fct_retailer_deductions d
         JOIN fct_retailer_payments p ON p.remittance_id = d.remittance_id
         WHERE p.received_date BETWEEN %s AND %s
+          AND {NOT_INSIDE_TRADE}
     """, (PERIOD_START, PERIOD_END))
     ded = cur.fetchone()
 
@@ -248,13 +259,14 @@ def export_lifecycle(cur):
     """, (PERIOD_START, PERIOD_END))
     b2b_gross = cur.fetchone()["gross"]
 
-    cur.execute("""
+    cur.execute(f"""
         SELECT d.deduction_type, COUNT(*) AS count,
                SUM(d.deduction_amount) AS amount,
                SUM(d.recovered_amount) AS recovered
         FROM fct_retailer_deductions d
         JOIN fct_retailer_payments p ON p.remittance_id = d.remittance_id
         WHERE p.received_date BETWEEN %s AND %s
+          AND {NOT_INSIDE_TRADE}
         GROUP BY d.deduction_type
         ORDER BY SUM(d.deduction_amount) DESC
     """, (PERIOD_START, PERIOD_END))
@@ -400,7 +412,7 @@ def export_retailers(cur):
     coverage_pct = round(covered_orders / total_orders * 100, 1) if total_orders else 0
 
     # Top deduction types per retailer (within period).
-    cur.execute("""
+    cur.execute(f"""
         SELECT
             dr.retailer_name,
             d.deduction_type,
@@ -410,6 +422,7 @@ def export_retailers(cur):
         JOIN dim_retailers dr ON dr.retailer_id = d.retailer_id
         JOIN fct_retailer_payments p ON p.remittance_id = d.remittance_id
         WHERE p.received_date BETWEEN %s AND %s
+          AND {NOT_INSIDE_TRADE}
         GROUP BY dr.retailer_name, d.deduction_type
         ORDER BY dr.retailer_name, SUM(d.deduction_amount) DESC
     """, (PERIOD_START, PERIOD_END))

@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 from db import connect
+from export_json import NOT_INSIDE_TRADE
 
 ROOT = Path(__file__).resolve().parent.parent
 CANON = json.loads((ROOT / "reference" / "canonical_values.json").read_text(encoding="utf-8"))
@@ -61,13 +62,16 @@ def main():
     cur = conn.cursor()
 
     print("\n--- Retailer deductions ---\n", flush=True)
-    cur.execute("""
-        SELECT COUNT(*) AS n, SUM(deduction_amount) AS total, SUM(recovered_amount) AS recovered,
-               COUNT(DISTINCT deduction_type) AS types
-        FROM fct_retailer_deductions
+    cur.execute("SELECT COUNT(*) AS n FROM fct_retailer_deductions")
+    check("Deduction count", "rows.retailer_deductions.all_time", cur.fetchone()["n"])
+    # Totals leave out billbacks that are inside the trade allowance, as the canon does.
+    cur.execute(f"""
+        SELECT SUM(d.deduction_amount) AS total, SUM(d.recovered_amount) AS recovered,
+               COUNT(DISTINCT d.deduction_type) AS types
+        FROM fct_retailer_deductions d
+        WHERE {NOT_INSIDE_TRADE}
     """)
     ded = cur.fetchone()
-    check("Deduction count", "rows.retailer_deductions.all_time", ded["n"])
     check("Deduction total ($)", "deductions.retailer_total.all_time", ded["total"], places=2)
     check("Deduction types", "deductions.retailer_types.all_time", ded["types"])
     check("Recovered / deducted", "deductions_recovery.retailer_recovery_rate.all_time",
