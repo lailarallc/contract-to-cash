@@ -147,6 +147,14 @@ Superseded 2026-11-17: the platform now seeds these four tables; see "DTC paymen
 - **Not done:** the export was not re-run against the database; the committed file carries the same label the export code now writes.
 - **Scope:** this approval covers this one label change only. Any other movement of a golden SHA needs its own logged approval.
 
+### 2026-12-24 — Trade is never counted twice (Claude, for owner review)
+
+**Decision:** Deduction count, total, stages and mix leave out billbacks the platform marks as inside the trade allowance.
+
+**Why:** In the rebuilt world a promo billback is one part of its payment's trade allowance (platform U11, ruling 20261223-2316), so adding the two counts trade twice. Today's production still has billbacks on top of the allowance, so today's figures must not move. The code reads the platform's own flag, `int_all_deductions.inside_trade_allowance`, through `to_jsonb`: missing or false, every row counts as before; true, the row is left out. No switch to remember on go-live day.
+
+**Scope:** `scripts/export_json.py` and `scripts/validate_cross_project.py`. On the new world that money shows in the "trade spend not itemized" stage, so the waterfall still foots. The time-to-cash query keeps every row: there a deduction is only the link from an order to its payment.
+
 ---
 
 ## Reversed / Superseded
