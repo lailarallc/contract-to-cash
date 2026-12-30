@@ -175,7 +175,7 @@ export function App() {
           {summary.meta.orders_dtc.toLocaleString()} DTC orders.
         </p>
         <p>
-          Built by <a href="https://lailarallc.com" target="_blank" rel="noopener">Lailara LLC</a>: data hygiene and process hygiene.
+          Built by <a href="https://lailarallc.com" target="_blank" rel="noopener">Lailara LLC</a>: data operations, data and process hygiene, and business intelligence. <a href="https://lailarallc.com/contact" target="_blank" rel="noopener">Write to me</a>. <a href="https://lailarallc.com/work" target="_blank" rel="noopener">See more examples</a>.
         </p>
       </footer>
     </main>
