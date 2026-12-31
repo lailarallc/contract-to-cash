@@ -243,3 +243,19 @@ def test_header_mapping(tmp_path):
     assert res["status"] == "ok"
     assert res["total_invoiced"] == 1500.00
     assert res["total_leakage"] == 100.00
+
+
+def test_the_command_line_refuses_while_client_mode_is_reworked(tmp_path):
+    import subprocess
+    import sys
+
+    script = Path(__file__).resolve().parents[1] / "client_mode.py"
+    out = tmp_path / "out"
+    done = subprocess.run(
+        [sys.executable, str(script), "--config", "any.yml", "--out", str(out)],
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode != 0
+    assert "being reworked" in done.stderr
+    assert not out.exists()
